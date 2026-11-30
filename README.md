@@ -8,10 +8,9 @@ and the Terraform module. **None of that platform code is copied here**, so your
 copy has nothing to merge from upstream.
 
 > **Status.** `host/main.tf` pins platform release `v0.1.0`. The steps below were run end to end on
-> macOS and on Ubuntu, with the platform taken from a local copy of the commit that became that
-> release; a run against the published release comes next (see "What has been checked"). The
-> platform's own end-to-end test on a hosted Linux runner is not green yet, and its
-> [status page](https://github.com/clusterzer0/jenkins-platform/blob/main/docs/STATUS.md) says why.
+> Ubuntu from this public repository against that published release, and earlier on macOS (see "What
+> has been checked"). The platform's own end-to-end test on a hosted Linux runner is not green yet, and
+> its [status page](https://github.com/clusterzer0/jenkins-platform/blob/main/docs/STATUS.md) says why.
 
 ## Use it
 
@@ -113,25 +112,24 @@ the history.
 
 ## What has been checked
 
-This repository's targets were run start to finish twice, in a scratch directory with Docker, once
-on a Mac and once on an Ubuntu 26.04 machine (x86_64). `make secrets` (and again, without
-overwriting), `make configure`, `make plan` and `make up` brought up a controller whose configuration
-was pulled from a copy of this repository. Anonymous access was refused and `admin` signed in; the
-seed job created the example job from `jobs/`, and a build of it succeeded. A good commit to the
-repository was applied by the agent, a bad one was rejected with the controller unchanged, and the
-fix that followed was accepted. A new job file became a new job. `make down` without
-`CONFIRM=yes` refused, and with it removed everything; nothing was left behind, and the host's
-other containers were untouched.
+On an Ubuntu 26.04 machine (x86_64), from this repository exactly as published (cloned anonymously,
+no edits), with Terraform fetching the module from GitHub at `v0.1.0`: `make secrets`, `make configure`,
+`make plan` and `make up` brought up a controller. It was the stock `jenkins/jenkins:2.580.2-lts` image
+(no baked plugins); all 86 plugins in `plugins.lock.txt` were installed at start in 9 seconds. Anonymous
+access was refused and `admin` signed in; the seed job created the example job from `jobs/`, and a build of
+it succeeded. A good commit to the repository was applied by the agent, a bad one was rejected with the
+controller unchanged, and the fix that followed was accepted; a new job file became a new job.
+`make plan` then reported no changes, `make upgrade VERSION=v0.1.0` ran a real `terraform init -upgrade`
+against GitHub and also reported no changes, `make down` without `CONFIRM=yes` refused, and with it
+removed everything. Nothing was left behind, and the host's other containers, volumes, networks and images
+were identical to a snapshot taken first. An earlier run of the same steps on macOS matched.
 
-`make upgrade` was checked only for what it does to the pinned line, with Terraform stubbed.
-
-Caveats. Both of those runs took the platform module from a local copy of the commit that became
-`v0.1.0`, and served the repository from a local git daemon. A run from this repository against the
-published tag has not been recorded here yet. The
-Linux machine's user was uid 1000, the same as the controller's, so it could not show the
-secrets-folder permission problem that the platform's Linux CI run found (and the platform has since
-fixed). That CI run is the platform's own end-to-end test and is not green yet. Treat Linux as
-working for this walkthrough and not yet fully proven.
+Caveats. "Your repository" in that run was a local git daemon, because a real copy of this template
+would have meant creating another repository just for a test. `make upgrade` was only ever pointed at the
+tag it already had, since there is no later release to move to. The Linux host's user was uid 1000, the same
+as the controller's, so it could not show the secrets-folder permission problem that the platform's
+hosted-runner CI found (and the platform has since fixed). That CI job, the platform's own end-to-end test,
+is not green yet. Treat Linux as working for this walkthrough and not yet fully proven.
 
 ## License
 
