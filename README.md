@@ -9,8 +9,9 @@ copy has nothing to merge from upstream.
 
 > **Status.** `host/main.tf` pins platform release `v0.1.0`. The steps below were run end to end on
 > Ubuntu from this public repository against that published release, and earlier on macOS (see "What
-> has been checked"). The platform's own end-to-end test on a hosted Linux runner is not green yet, and
-> its [status page](https://github.com/clusterzer0/jenkins-platform/blob/main/docs/STATUS.md) says why.
+> has been checked"). The platform's own end-to-end test now passes on a hosted Linux runner on its `main`
+> branch (`v0.1.0` predates the fixes that made it pass); its
+> [status page](https://github.com/clusterzer0/jenkins-platform/blob/main/docs/STATUS.md) has the details.
 
 ## Use it
 
@@ -84,7 +85,9 @@ the first start needs internet access and takes a little longer. To change them,
 regenerate the lock with the platform's `scripts/lock-plugins.sh` (copy that one file; it takes the
 directory holding your `plugins.txt`, and needs Docker and the network), for example
 `JENKINS_VERSION=<the tag you run> lock-plugins.sh .`, commit both files, and restart the controller.
-The lock must be resolved against the Jenkins tag you actually run. The agent logs `RESTART REQUIRED` when
+The lock must be resolved against the Jenkins tag you actually run. Take `lock-plugins.sh` from the
+platform's `main`, not from the `v0.1.0` tag: that copy writes the right lock but, on Linux, leaves
+root-owned files in its temp directory and exits non-zero. The agent logs `RESTART REQUIRED` when
 it sees the list change. Land the plugin change in its own commit, before the configuration that
 needs it: a commit that does both is rejected, because the plugin is not installed yet.
 
@@ -129,7 +132,8 @@ would have meant creating another repository just for a test. `make upgrade` was
 tag it already had, since there is no later release to move to. The Linux host's user was uid 1000, the same
 as the controller's, so it could not show the secrets-folder permission problem that the platform's
 hosted-runner CI found (and the platform has since fixed). That CI job, the platform's own end-to-end test,
-is not green yet. Treat Linux as working for this walkthrough and not yet fully proven.
+passes on the platform's `main` now (`v0.1.0` predates the fix). This walkthrough has not itself been run
+on a hosted runner.
 
 ## License
 
