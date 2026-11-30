@@ -1,0 +1,7 @@
+# Never commit these: passwords, your settings, Terraform's working files and state.
+host/secrets/
+host/terraform.tfvars
+host/.terraform/
+host/*.tfstate
+host/*.tfstate.*
+host/crash.log

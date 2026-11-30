@@ -1,0 +1,9 @@
+# The one job JCasC creates directly: the seed. Everything else is defined in
+# jobs/*.groovy and created BY the seed, so adding a job is a pull request to
+# this repo and never a change to the controller's own config.
+#
+# The path is built from CASC_JENKINS_CONFIG so it is right in both layouts: a
+# bind-mounted casc/ and a reconciler-managed clone
+# (the reconciler, which is what a module consumer always has).
+jobs:
+  - file: "${CASC_JENKINS_CONFIG}/jobs/seed.groovy"

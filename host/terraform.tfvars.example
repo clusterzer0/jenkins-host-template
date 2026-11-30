@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (it is git-ignored) and edit.
+
+# YOUR fork of this repository. Jenkins pulls its configuration from here.
+gitops_repo_url = "https://github.com/YOU/jenkins-host-example.git"
+
+# gitops_branch = "main"
+# jenkins_port  = 8080

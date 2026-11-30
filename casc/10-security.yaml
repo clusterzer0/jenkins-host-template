@@ -1,0 +1,84 @@
+# Who can do what.
+#
+# Two local accounts, both with passwords from Docker secrets (never from git):
+#   admin       a human. Break-glass and day-to-day login.
+#   gitops-bot  automation. The reconciler and the validate-config job use it to
+#               call the JCasC check/reload endpoints. It is an administrator:
+#               treat its secret like root, and keep the controller off the
+#               public internet (the platform repository's docs/OPERATIONS.md, "Threat model").
+#
+# Swap the realm for OIDC/LDAP later without touching anything else here. Keep a
+# local break-glass account (`admin`) even then: if the identity provider is down
+# you still need a way in.
+jenkins:
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${jenkins_admin_password}"
+        - id: "gitops-bot"
+          password: "${gitops_bot_password}"
+        # Builds run as this user (see `security:` below). It exists so that
+        # job scripts and pipelines never run as SYSTEM or as an administrator.
+        # Nobody is expected to log in as it, but it is a real account, so its
+        # password is a real secret.
+        - id: "build-runner"
+          password: "${build_runner_password}"
+
+  authorizationStrategy:
+    globalMatrix:
+      entries:
+        - user:
+            name: "admin"
+            permissions:
+              - "Overall/Administer"
+        - user:
+            name: "gitops-bot"
+            permissions:
+              - "Overall/Administer"
+        # What builds are allowed to do. Enough to create, change and delete
+        # jobs (the seed's whole purpose) and to run them, and nothing that
+        # touches the controller itself: no Overall/Administer, no credentials
+        # management, no plugin or system configuration.
+        - user:
+            name: "build-runner"
+            permissions:
+              - "Overall/Read"
+              - "Job/Create"
+              - "Job/Configure"
+              - "Job/Delete"
+              - "Job/Read"
+              - "Job/Build"
+              - "Job/Cancel"
+              - "Job/Workspace"
+              - "View/Read"
+              # Without this a build is queued forever with "lacks permission to
+              # run on 'Jenkins'". Found by running it, not by reading docs.
+              - "Agent/Build"
+        # Signed-in users can look but not touch. Anonymous gets nothing, so a
+        # misrouted port does not leak job names.
+        - group:
+            name: "authenticated"
+            permissions:
+              - "Overall/Read"
+              - "Job/Read"
+              - "View/Read"
+
+# Run EVERY build as build-runner (via the authorize-project plugin).
+#
+# This is what makes the Job DSL sandbox in pipelines/seed.Jenkinsfile
+# meaningful: sandboxed scripts run with the permissions of the build's user, so
+# a hostile jobs/*.groovy can create or delete jobs but cannot read credentials,
+# change security, or install anything. Without this block the sandbox refuses
+# to run at all ("You must configure the DSL job to run as a specific user").
+#
+# Trade-off: this is global, so a build that needs more (for example to trigger
+# a job it cannot see) must be given that permission on purpose, above.
+security:
+  queueItemAuthenticator:
+    authenticators:
+      - global:
+          strategy:
+            specificUsersAuthorizationStrategy:
+              userid: "build-runner"

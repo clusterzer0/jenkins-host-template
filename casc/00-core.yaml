@@ -1,0 +1,55 @@
+# Controller configuration as code (JCasC): core settings.
+#
+# Every file in this directory is merged. There is no templating step: where a
+# value varies per environment, write ${NAME} or ${NAME:-default}. Jenkins
+# resolves it at load time from the container environment first, then from
+# Docker secrets (files under /run/secrets). See the platform repository's docs/DESIGN-DECISIONS.md for why
+# there is no templating layer.
+#
+# DO NOT put a literal ${...} inside a Groovy script in this directory. JCasC
+# substitutes it before Groovy sees it. Groovy lives in casc/jobs/*.groovy,
+# which JCasC reads as a file and never substitutes into.
+
+jenkins:
+  systemMessage: |
+    Standalone Jenkins, configured entirely from git (${GITOPS_REPO_URL}).
+    Changes made in this UI are not kept: the next reload from git replaces them.
+
+  # The built-in node runs builds in this starter setup. Add agents and set
+  # this to 0 before you let anyone you do not trust run a pipeline here.
+  numExecutors: 2
+  mode: NORMAL
+  scmCheckoutRetryCount: 2
+
+  # No inbound (JNLP) agent port: nothing here uses it. Opening it is a
+  # deliberate step, not a default.
+  slaveAgentPort: -1
+
+  # Global environment for every build. These are how pipelines and the seed
+  # job learn which repo is the source of truth.
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: GITOPS_REPO_URL
+            value: "${GITOPS_REPO_URL}"
+          - key: GITOPS_BRANCH
+            value: "${GITOPS_BRANCH:-main}"
+
+unclassified:
+  location:
+    url: "${JENKINS_PUBLIC_URL:-http://localhost:8080/}"
+    adminAddress: "${JENKINS_ADMIN_EMAIL:-jenkins@example.invalid}"
+
+  scmGit:
+    globalConfigName: "Jenkins"
+    globalConfigEmail: "${JENKINS_ADMIN_EMAIL:-jenkins@example.invalid}"
+    createAccountBasedOnEmail: false
+
+  timestamper:
+    allPipelines: true
+
+tool:
+  git:
+    installations:
+      - name: Default
+        home: git

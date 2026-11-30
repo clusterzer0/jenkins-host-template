@@ -1,0 +1,46 @@
+# The plugins we ask for. One per line; everything else is a transitive
+# dependency and is resolved into plugins.lock.txt by `make lock-plugins`.
+#
+# Keep this list short. Every plugin is code running inside the controller with
+# access to every credential, so each line should have a reason.
+
+# JCasC itself: reads /casc (or /gitops/casc) and turns YAML into controller config.
+configuration-as-code
+
+# Job DSL: lets git-held Groovy files define jobs (the "seed" mechanism).
+job-dsl
+
+# Pipeline (declarative + scripted), plus the stage/steps most Jenkinsfiles use.
+workflow-aggregator
+
+# Git SCM: checkouts, polling.
+git
+
+# GitHub org/repo discovery (jobs/examples/github-org-folder.groovy.example).
+github-branch-source
+
+# `withCredentials` / `credentials()` in Jenkinsfiles.
+credentials-binding
+
+# Project-matrix style authorization (casc/10-security.yaml).
+matrix-auth
+
+# Timestamps in console logs; `cleanWs` step to empty workspaces.
+timestamper
+ws-cleanup
+
+# /prometheus/ metrics endpoint. The second one is an optional dependency it
+# logs a warning every collection cycle without.
+prometheus
+cloudbees-disk-usage-simple
+
+# Runs builds as a chosen low-privilege user instead of SYSTEM. Required for the
+# Job DSL sandbox to work at all, and the reason a pull request that adds a job
+# cannot act as an administrator (casc/10-security.yaml).
+authorize-project
+
+# Pinned explicitly because github-branch-source pulls it in transitively and
+# jenkins-plugin-cli does not always resolve a version that exports
+# okhttp3.Authenticator. Without it the first org scan can fail with
+# NoClassDefFoundError. (See docs/DESIGN-DECISIONS.md.)
+okhttp-api
